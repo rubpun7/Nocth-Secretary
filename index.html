@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nocth Secretary</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Nocth" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%234f46e5'/%3E%3Cpath d='M32 34h36M32 50h24M32 66h30' stroke='%23ffffff' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='72' cy='50' r='8' fill='%2334d399'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col md:flex-row">
+
+  <!-- Desktop Sidebar -->
+  <aside class="hidden md:flex md:flex-col md:w-64 bg-slate-900 text-white min-h-screen p-4 shrink-0">
+    <div class="flex items-center gap-3 px-2 py-3 mb-6 border-b border-slate-800">
+      <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-lg shadow">N</div>
+      <div>
+        <h1 class="font-bold text-base leading-tight">Nocth</h1>
+        <p class="text-xs text-slate-400">Nocth Secretary</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 space-y-1.5" id="desktop-nav">
+      <button data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium bg-indigo-600 text-white">
+        <span>📊</span><span>แดชบอร์ด & ตารางเวลา</span>
+      </button>
+      <button data-tab="tasks" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
+        <span>✅</span><span>งาน & โปรเจกต์</span>
+      </button>
+      <button data-tab="notes" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
+        <span>📝</span><span>จดบันทึก (Notes)</span>
+      </button>
+      <button data-tab="ai" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
+        <span>🤖</span><span>ผู้ช่วย AI (Gemini)</span>
+      </button>
+      <button data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
+        <span>⚙️</span><span>ตั้งค่า & สำรองข้อมูล</span>
+      </button>
+    </nav>
+
+    <div class="pt-4 border-t border-slate-800 space-y-2">
+      <button id="install-btn-desktop" class="hidden w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-xs font-semibold text-white transition">
+        📲 ติดตั้งแอปลงเครื่อง
+      </button>
+      <div id="sidebar-status" class="text-xs px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 status-dot"></span>
+        <span class="status-text">ออนไลน์</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Area -->
+  <div class="flex-1 flex flex-col min-h-screen pb-20 md:pb-0">
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-20">
+      <div class="flex items-center gap-2.5">
+        <div class="md:hidden w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">N</div>
+        <div>
+          <h2 id="page-title" class="font-bold text-slate-800 text-base md:text-lg">แดชบอร์ด & ตารางเวลา</h2>
+          <p id="today-date-label" class="text-xs text-slate-500"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="install-btn-mobile" class="hidden md:hidden px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold">
+          📲 ติดตั้ง
+        </button>
+        <button id="notif-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          🔔 แจ้งเตือน
+        </button>
+        <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-medium">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 status-dot"></span>
+          <span class="status-text hidden sm:inline">ออนไลน์</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Offline Global Banner -->
+    <div id="offline-banner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-800 px-4 py-2 text-xs font-medium text-center">
+      ⚡ โหมดออฟไลน์: คุณยังจัดการงาน นัดหมาย และจดบันทึกใน Nocth ได้ตามปกติ (ผู้ช่วย AI จะใช้งานได้เมื่อเชื่อมต่ออินเทอร์เน็ต)
+    </div>
+
+    <!-- Content Container -->
+    <main class="flex-1 p-4 md:p-6 max-w-5xl w-full mx-auto space-y-6">
+
+      <!-- TAB 1: DASHBOARD & SCHEDULE -->
+      <section id="tab-dashboard" class="tab-content active space-y-6">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500">งานวันนี้</p>
+            <p id="stat-today-tasks" class="text-2xl font-bold text-indigo-600 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500">งานค้างทั้งหมด</p>
+            <p id="stat-pending-tasks" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500">นัดหมายวันนี้</p>
+            <p id="stat-today-appts" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500">บันทึกทั้งหมด</p>
+            <p id="stat-total-notes" class="text-2xl font-bold text-slate-700 mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-800">📌 งานที่ต้องทำวันนี้</h3>
+              <button onclick="switchTab('tasks')" class="text-xs text-indigo-600 hover:underline">ดูทั้งหมด →</button>
+            </div>
+            <div id="dashboard-today-tasks" class="space-y-2 text-sm"></div>
+          </div>
+
+          <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-800">📅 นัดหมาย & แจ้งเตือน</h3>
+              <span class="text-[11px] text-slate-400">แจ้งเตือนอัตโนมัติเมื่อเปิดแอป</span>
+            </div>
+
+            <form id="appt-form" class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <input type="text" id="appt-title" placeholder="หัวข้อนัดหมาย..." required class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="date" id="appt-date" required class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              <input type="time" id="appt-time" required class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              <input type="text" id="appt-location" placeholder="สถานที่ / ลิงก์ (ถ้ามี)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              <button type="submit" class="sm:col-span-2 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-medium transition">
+                + เพิ่มนัดหมาย
+              </button>
+            </form>
+
+            <div id="appt-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: TASKS & PROJECTS -->
+      <section id="tab-tasks" class="tab-content space-y-5">
+        <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 id="task-form-title" class="font-bold text-slate-800 mb-3">➕ เพิ่มงาน / โปรเจกต์ใหม่</h3>
+          <form id="task-form" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <input type="hidden" id="task-edit-id" />
+            <input type="text" id="task-title" placeholder="ชื่องานที่ต้องทำ..." required class="md:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="text" id="task-category" placeholder="หมวดหมู่/โปรเจกต์ (เช่น งาน, ส่วนตัว)" list="category-suggestions" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <datalist id="category-suggestions">
+              <option value="งานประจำ"></option>
+              <option value="โปรเจกต์ส่วนตัว"></option>
+              <option value="การเงิน"></option>
+              <option value="สุขภาพ"></option>
+            </datalist>
+            <select id="task-priority" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="high">🔴 ความสำคัญ: สูง</option>
+              <option value="medium" selected>🟡 ความสำคัญ: กลาง</option>
+              <option value="low">🟢 ความสำคัญ: ต่ำ</option>
+            </select>
+            <select id="task-status" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="todo">รอดำเนินการ</option>
+              <option value="in_progress">กำลังทำ</option>
+              <option value="done">เสร็จแล้ว</option>
+            </select>
+            <input type="date" id="task-due" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <div class="md:col-span-2 flex gap-2">
+              <button type="submit" id="task-submit-btn" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-xl text-sm font-medium transition">
+                บันทึกงาน
+              </button>
+              <button type="button" id="task-cancel-edit" class="hidden px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-sm font-medium">
+                ยกเลิก
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="flex flex-wrap gap-2 items-center">
+          <input type="text" id="task-search" placeholder="🔍 ค้นหางาน..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          <select id="task-filter-status" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+            <option value="all">สถานะ: ทั้งหมด</option>
+            <option value="todo">รอดำเนินการ</option>
+            <option value="in_progress">กำลังทำ</option>
+            <option value="done">เสร็จแล้ว</option>
+          </select>
+          <select id="task-filter-priority" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+            <option value="all">ความสำคัญ: ทั้งหมด</option>
+            <option value="high">สูง</option>
+            <option value="medium">กลาง</option>
+            <option value="low">ต่ำ</option>
+          </select>
+        </div>
+
+        <div id="task-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- TAB 3: NOTES -->
+      <section id="tab-notes" class="tab-content space-y-5">
+        <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <h3 id="note-form-title" class="font-bold text-slate-800">📝 จดบันทึกใหม่</h3>
+          <form id="note-form" class="space-y-3">
+            <input type="hidden" id="note-edit-id" />
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <input type="text" id="note-title" placeholder="หัวข้อบันทึก..." required class="md:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="text" id="note-tag" placeholder="แท็ก (เช่น ไอเดีย, ประชุม)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <textarea id="note-content" rows="4" placeholder="พิมพ์รายละเอียดบันทึกที่นี่... (ใช้งานและค้นหาได้แม้ออฟไลน์)" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            <div class="flex gap-2">
+              <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-5 rounded-xl text-sm font-medium transition">
+                💾 บันทึกโน้ต
+              </button>
+              <button type="button" id="note-cancel-edit" class="hidden px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-sm font-medium">
+                ยกเลิก
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <input type="text" id="note-search" placeholder="🔍 ค้นหาบันทึกจากหัวข้อ เนื้อหา หรือแท็ก..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm" />
+
+        <div id="note-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB 4: AI ASSISTANT (GEMINI) -->
+      <section id="tab-ai" class="tab-content space-y-4">
+        <div id="ai-offline-alert" class="hidden bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl text-sm flex items-start gap-3">
+          <span class="text-xl">📡</span>
+          <div>
+            <p class="font-bold">เครื่องกำลังออฟไลน์ — ไม่สามารถเรียกใช้ผู้ช่วย AI ได้ชั่วคราว</p>
+            <p class="text-xs mt-1 text-red-600">กรุณาเชื่อมต่ออินเทอร์เน็ต (Wi-Fi หรือ 4G/5G) เพื่อสนทนากับ Gemini API</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[70vh]">
+          <div class="p-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-t-2xl">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="sendQuickPrompt('ช่วยวางแผนและจัดลำดับความสำคัญงานวันนี้และนัดหมายของฉันหน่อย')" class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-medium transition">
+                ✨ วางแผนงานวันนี้
+              </button>
+              <button type="button" onclick="sendQuickPrompt('ช่วยสรุปบันทึกทั้งหมดของฉันให้กระชับและดึงประเด็นสำคัญออกมาหน่อย')" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-medium transition">
+                📋 สรุปบันทึกทั้งหมด
+              </button>
+              <button type="button" onclick="clearChatHistory()" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-medium transition">
+                🗑️ ล้างแชท
+              </button>
+            </div>
+            <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+              <input type="checkbox" id="ai-include-context" checked class="rounded text-indigo-600" />
+              <span>แนบข้อมูลงานและบันทึกให้ AI</span>
+            </label>
+          </div>
+
+          <div id="ai-chat-box" class="flex-1 p-4 overflow-y-auto space-y-3 text-sm"></div>
+
+          <form id="ai-form" class="p-3 border-t border-slate-200 flex gap-2">
+            <input type="text" id="ai-input" placeholder="พิมพ์คุยกับ Nocth หรือสั่งให้ช่วยสรุปงาน..." required class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="submit" id="ai-send-btn" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white rounded-xl text-sm font-medium transition">
+              ส่ง
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 5: SETTINGS & BACKUP -->
+      <section id="tab-settings" class="tab-content space-y-6">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <h3 class="font-bold text-slate-800">🔑 ตั้งค่า Gemini API</h3>
+          <p class="text-xs text-slate-500">API Key จะถูกเก็บไว้ใน IndexedDB บนเครื่องของคุณเท่านั้น ไม่มีการส่งไปยังเซิร์ฟเวอร์อื่น</p>
+          <form id="settings-form" class="space-y-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Gemini API Key</label>
+              <input type="password" id="setting-api-key" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">โมเดล Gemini</label>
+              <select id="setting-model" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                <option value="gemini-2.5-flash">gemini-2.5-flash (แนะนำ - เร็วและประหยัด)</option>
+                <option value="gemini-2.5-pro">gemini-2.5-pro (วิเคราะห์ซับซ้อน)</option>
+              </select>
+            </div>
+            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-sm font-medium transition">
+              บันทึกการตั้งค่า
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <h3 class="font-bold text-slate-800">💾 จัดการข้อมูลออฟไลน์ (Export / Import JSON)</h3>
+          <p class="text-xs text-slate-500">ส่งออกข้อมูลทั้งหมดเป็นไฟล์ JSON เพื่อย้ายระหว่างคอมพิวเตอร์กับมือถือ หรือสำรองข้อมูลไว้</p>
+          <div class="flex flex-wrap gap-3">
+            <button type="button" onclick="exportData()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition">
+              📤 Export ข้อมูล (.json)
+            </button>
+            <label class="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-sm font-medium cursor-pointer transition">
+              📥 Import ข้อมูล (.json)
+              <input type="file" id="import-file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button type="button" onclick="resetAllData()" class="px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-sm font-medium transition">
+              ⚠️ ล้างข้อมูลทั้งหมด
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex justify-around py-2 z-30">
+    <button data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center text-[11px] font-medium text-indigo-600">
+      <span class="text-lg">📊</span><span>หน้าหลัก</span>
+    </button>
+    <button data-tab="tasks" class="mobile-nav-btn flex flex-col items-center text-[11px] font-medium text-slate-500">
+      <span class="text-lg">✅</span><span>งาน</span>
+    </button>
+    <button data-tab="notes" class="mobile-nav-btn flex flex-col items-center text-[11px] font-medium text-slate-500">
+      <span class="text-lg">📝</span><span>บันทึก</span>
+    </button>
+    <button data-tab="ai" class="mobile-nav-btn flex flex-col items-center text-[11px] font-medium text-slate-500">
+      <span class="text-lg">🤖</span><span>AI</span>
+    </button>
+    <button data-tab="settings" class="mobile-nav-btn flex flex-col items-center text-[11px] font-medium text-slate-500">
+      <span class="text-lg">⚙️</span><span>ตั้งค่า</span>
+    </button>
+  </nav>
+
+  <script>
+    const DB_NAME = 'NocthSecretaryDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'appData';
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbGet(key, fallback) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result !== undefined ? req.result : fallback);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbSet(key, val) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const req = tx.objectStore(STORE_NAME).put(val, key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    let state = {
+      tasks: [],
+      appointments: [],
+      notes: [],
+      chatHistory: [],
+      settings: { apiKey: '', model: 'gemini-2.5-flash' }
+    };
+
+    const todayStr = () => new Date().toISOString().split('T')[0];
+
+    function escapeHTML(str = '') {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    async function loadState() {
+      state.tasks = await dbGet('tasks', []);
+      state.appointments = await dbGet('appointments', []);
+      state.notes = await dbGet('notes', []);
+      state.chatHistory = await dbGet('chatHistory', []);
+      state.settings = await dbGet('settings', { apiKey: '', model: 'gemini-2.5-flash' });
+
+      document.getElementById('setting-api-key').value = state.settings.apiKey || '';
+      document.getElementById('setting-model').value = state.settings.model || 'gemini-2.5-flash';
+      document.getElementById('appt-date').value = todayStr();
+      document.getElementById('task-due').value = todayStr();
+
+      renderAll();
+    }
+
+    const tabTitles = {
+      dashboard: 'แดชบอร์ด & ตารางเวลา',
+      tasks: 'ติดตามงาน & โปรเจกต์',
+      notes: 'จดบันทึก (Notes)',
+      ai: 'ผู้ช่วย AI (Gemini)',
+      settings: 'ตั้งค่า & สำรองข้อมูล'
+    };
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.getElementById(`tab-${tabId}`).classList.add('active');
+      document.getElementById('page-title').textContent = tabTitles[tabId];
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = `nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium ${active ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'}`;
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = `mobile-nav-btn flex flex-col items-center text-[11px] font-medium ${active ? 'text-indigo-600' : 'text-slate-500'}`;
+      });
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function updateNetworkStatus() {
+      const online = navigator.onLine;
+      document.querySelectorAll('.status-dot').forEach(dot => {
+        dot.className = `w-2 h-2 rounded-full status-dot ${online ? 'bg-emerald-500' : 'bg-red-500'}`;
+      });
+      document.querySelectorAll('.status-text').forEach(txt => {
+        txt.textContent = online ? 'ออนไลน์' : 'ออฟไลน์';
+      });
+      document.getElementById('offline-banner').classList.toggle('hidden', online);
+      document.getElementById('ai-offline-alert').classList.toggle('hidden', online);
+      document.getElementById('ai-send-btn').disabled = !online;
+    }
+
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+
+    function updateNotifBtn() {
+      const btn = document.getElementById('notif-btn');
+      if (!('Notification' in window)) {
+        btn.textContent = '🔕 ไม่รองรับ';
+        btn.disabled = true;
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        btn.textContent = '🔔 แจ้งเตือน: เปิด';
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else if (Notification.permission === 'denied') {
+        btn.textContent = '🔕 ถูกบล็อก';
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-red-50 text-red-700';
+      } else {
+        btn.textContent = '🔔 เปิดแจ้งเตือน';
+      }
+    }
+
+    document.getElementById('notif-btn').addEventListener('click', async () => {
+      if (!('Notification' in window)) return;
+      const perm = await Notification.requestPermission();
+      updateNotifBtn();
+      if (perm === 'granted') {
+        triggerNotification('Nocth พร้อมแจ้งเตือน', 'ระบบจะแจ้งเตือนเมื่อถึงเวลานัดหมายของคุณ');
+      }
+    });
+
+    async function triggerNotification(title, body) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, { body, tag: title });
+          return;
+        }
+      } catch (_) {}
+      new Notification(title, { body });
+    }
+
+    setInterval(async () => {
+      const now = new Date();
+      const curDate = todayStr();
+      const curTime = now.toTimeString().slice(0, 5);
+      let changed = false;
+      for (const appt of state.appointments) {
+        if (!appt.notified && appt.date === curDate && appt.time === curTime) {
+          appt.notified = true;
+          changed = true;
+          await triggerNotification(`⏰ นัดหมาย: ${appt.title}`, `${appt.time} น. ${appt.location ? 'ที่ ' + appt.location : ''}`);
+        }
+      }
+      if (changed) await dbSet('appointments', state.appointments);
+    }, 30000);
+
+    document.getElementById('appt-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const newAppt = {
+        id: Date.now().toString(),
+        title: document.getElementById('appt-title').value.trim(),
+        date: document.getElementById('appt-date').value,
+        time: document.getElementById('appt-time').value,
+        location: document.getElementById('appt-location').value.trim(),
+        notified: false
+      };
+      state.appointments.push(newAppt);
+      await dbSet('appointments', state.appointments);
+      e.target.reset();
+      document.getElementById('appt-date').value = todayStr();
+      renderAll();
+    });
+
+    async function deleteAppointment(id) {
+      state.appointments = state.appointments.filter(a => a.id !== id);
+      await dbSet('appointments', state.appointments);
+      renderAll();
+    }
+
+    function renderDashboard() {
+      const today = todayStr();
+      const todayTasks = state.tasks.filter(t => t.due === today);
+      const pendingTasks = state.tasks.filter(t => t.status !== 'done');
+      const todayAppts = state.appointments.filter(a => a.date === today);
+
+      document.getElementById('stat-today-tasks').textContent = todayTasks.length;
+      document.getElementById('stat-pending-tasks').textContent = pendingTasks.length;
+      document.getElementById('stat-today-appts').textContent = todayAppts.length;
+      document.getElementById('stat-total-notes').textContent = state.notes.length;
+
+      const tasksEl = document.getElementById('dashboard-today-tasks');
+      if (todayTasks.length === 0) {
+        tasksEl.innerHTML = '<p class="text-slate-400 text-xs py-4 text-center">ยังไม่มีงานที่กำหนดส่งวันนี้</p>';
+      } else {
+        tasksEl.innerHTML = todayTasks.map(t => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 bg-slate-50">
+            <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+              <input type="checkbox" ${t.status === 'done' ? 'checked' : ''} onchange="toggleTaskDone('${t.id}')" class="rounded text-indigo-600" />
+              <span class="${t.status === 'done' ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}">${escapeHTML(t.title)}</span>
+            </label>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${escapeHTML(t.category || 'ทั่วไป')}</span>
+          </div>
+        `).join('');
+      }
+
+      const apptEl = document.getElementById('appt-list');
+      const sortedAppts = [...state.appointments].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      if (sortedAppts.length === 0) {
+        apptEl.innerHTML = '<p class="text-slate-400 text-xs py-4 text-center">ยังไม่มีนัดหมาย</p>';
+      } else {
+        apptEl.innerHTML = sortedAppts.map(a => `
+          <div class="flex items-start justify-between p-3 rounded-xl border ${a.date === today ? 'border-indigo-200 bg-indigo-50/40' : 'border-slate-100 bg-slate-50'}">
+            <div>
+              <p class="font-semibold text-sm text-slate-800">${escapeHTML(a.title)}</p>
+              <p class="text-xs text-slate-500 mt-0.5">🗓️ ${a.date} ⏰ ${a.time} น. ${a.location ? '📍 ' + escapeHTML(a.location) : ''}</p>
+            </div>
+            <button onclick="deleteAppointment('${a.id}')" class="text-xs text-red-500 hover:text-red-700 px-2 py-1">ลบ</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    document.getElementById('task-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('task-edit-id').value;
+      const payload = {
+        id: editId || Date.now().toString(),
+        title: document.getElementById('task-title').value.trim(),
+        category: document.getElementById('task-category').value.trim() || 'ทั่วไป',
+        priority: document.getElementById('task-priority').value,
+        status: document.getElementById('task-status').value,
+        due: document.getElementById('task-due').value
+      };
+
+      if (editId) {
+        state.tasks = state.tasks.map(t => t.id === editId ? payload : t);
+      } else {
+        state.tasks.unshift(payload);
+      }
+      await dbSet('tasks', state.tasks);
+      resetTaskForm();
+      renderAll();
+    });
+
+    function resetTaskForm() {
+      document.getElementById('task-form').reset();
+      document.getElementById('task-edit-id').value = '';
+      document.getElementById('task-due').value = todayStr();
+      document.getElementById('task-form-title').textContent = '➕ เพิ่มงาน / โปรเจกต์ใหม่';
+      document.getElementById('task-cancel-edit').classList.add('hidden');
+    }
+
+    document.getElementById('task-cancel-edit').addEventListener('click', resetTaskForm);
+
+    function editTask(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('task-edit-id').value = t.id;
+      document.getElementById('task-title').value = t.title;
+      document.getElementById('task-category').value = t.category;
+      document.getElementById('task-priority').value = t.priority;
+      document.getElementById('task-status').value = t.status;
+      document.getElementById('task-due').value = t.due;
+      document.getElementById('task-form-title').textContent = '✏️ แก้ไขงาน';
+      document.getElementById('task-cancel-edit').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function toggleTaskDone(id) {
+      state.tasks = state.tasks.map(t => t.id === id ? { ...t, status: t.status === 'done' ? 'todo' : 'done' } : t);
+      await dbSet('tasks', state.tasks);
+      renderAll();
+    }
+
+    async function changeTaskStatus(id, newStatus) {
+      state.tasks = state.tasks.map(t => t.id === id ? { ...t, status: newStatus } : t);
+      await dbSet('tasks', state.tasks);
+      renderAll();
+    }
+
+    async function deleteTask(id) {
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      await dbSet('tasks', state.tasks);
+      renderAll();
+    }
+
+    ['task-search', 'task-filter-status', 'task-filter-priority'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderTasks);
+    });
+
+    function renderTasks() {
+      const q = document.getElementById('task-search').value.toLowerCase();
+      const fStatus = document.getElementById('task-filter-status').value;
+      const fPrio = document.getElementById('task-filter-priority').value;
+
+      const filtered = state.tasks.filter(t => {
+        const matchQ = t.title.toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q);
+        const matchS = fStatus === 'all' || t.status === fStatus;
+        const matchP = fPrio === 'all' || t.priority === fPrio;
+        return matchQ && matchS && matchP;
+      });
+
+      const prioBadge = {
+        high: '<span class="px-2 py-0.5 rounded-full text-[11px] bg-red-100 text-red-700">สูง</span>',
+        medium: '<span class="px-2 py-0.5 rounded-full text-[11px] bg-amber-100 text-amber-700">กลาง</span>',
+        low: '<span class="px-2 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-700">ต่ำ</span>'
+      };
+
+      const listEl = document.getElementById('task-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">ไม่พบรายการงาน</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(t => `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-sm ${t.status === 'done' ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHTML(t.title)}</span>
+              ${prioBadge[t.priority] || ''}
+              <span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-600">${escapeHTML(t.category)}</span>
+            </div>
+            <p class="text-xs text-slate-500">กำหนดส่ง: ${t.due || 'ไม่ระบุ'}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select onchange="changeTaskStatus('${t.id}', this.value)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-slate-50">
+              <option value="todo" ${t.status === 'todo' ? 'selected' : ''}>รอดำเนินการ</option>
+              <option value="in_progress" ${t.status === 'in_progress' ? 'selected' : ''}>กำลังทำ</option>
+              <option value="done" ${t.status === 'done' ? 'selected' : ''}>เสร็จแล้ว</option>
+            </select>
+            <button onclick="editTask('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium">แก้ไข</button>
+            <button onclick="deleteTask('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium">ลบ</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('note-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('note-edit-id').value;
+      const payload = {
+        id: editId || Date.now().toString(),
+        title: document.getElementById('note-title').value.trim(),
+        tag: document.getElementById('note-tag').value.trim() || 'ทั่วไป',
+        content: document.getElementById('note-content').value.trim(),
+        updatedAt: new Date().toLocaleString('th-TH')
+      };
+
+      if (editId) {
+        state.notes = state.notes.map(n => n.id === editId ? payload : n);
+      } else {
+        state.notes.unshift(payload);
+      }
+      await dbSet('notes', state.notes);
+      resetNoteForm();
+      renderAll();
+    });
+
+    function resetNoteForm() {
+      document.getElementById('note-form').reset();
+      document.getElementById('note-edit-id').value = '';
+      document.getElementById('note-form-title').textContent = '📝 จดบันทึกใหม่';
+      document.getElementById('note-cancel-edit').classList.add('hidden');
+    }
+
+    document.getElementById('note-cancel-edit').addEventListener('click', resetNoteForm);
+
+    function editNote(id) {
+      const n = state.notes.find(x => x.id === id);
+      if (!n) return;
+      document.getElementById('note-edit-id').value = n.id;
+      document.getElementById('note-title').value = n.title;
+      document.getElementById('note-tag').value = n.tag;
+      document.getElementById('note-content').value = n.content;
+      document.getElementById('note-form-title').textContent = '✏️ แก้ไขบันทึก';
+      document.getElementById('note-cancel-edit').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function deleteNote(id) {
+      state.notes = state.notes.filter(n => n.id !== id);
+      await dbSet('notes', state.notes);
+      renderAll();
+    }
+
+    document.getElementById('note-search').addEventListener('input', renderNotes);
+
+    function renderNotes() {
+      const q = document.getElementById('note-search').value.toLowerCase();
+      const filtered = state.notes.filter(n =>
+        n.title.toLowerCase().includes(q) ||
+        n.content.toLowerCase().includes(q) ||
+        (n.tag || '').toLowerCase().includes(q)
+      );
+
+      const listEl = document.getElementById('note-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="md:col-span-2 bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">ยังไม่มีบันทึกที่ตรงกับการค้นหา</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(n => `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-3">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="font-bold text-slate-800 text-sm">${escapeHTML(n.title)}</h4>
+              <span class="px-2 py-0.5 rounded-full text-[11px] bg-indigo-50 text-indigo-700 shrink-0">${escapeHTML(n.tag)}</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-2 whitespace-pre-wrap leading-relaxed">${escapeHTML(n.content)}</p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400">
+            <span>อัปเดต: ${escapeHTML(n.updatedAt)}</span>
+            <div class="flex gap-2">
+              <button onclick="editNote('${n.id}')" class="text-indigo-600 hover:underline">แก้ไข</button>
+              <button onclick="deleteNote('${n.id}')" class="text-red-500 hover:underline">ลบ</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderChat() {
+      const box = document.getElementById('ai-chat-box');
+      if (state.chatHistory.length === 0) {
+        box.innerHTML = '<div class="text-center text-slate-400 text-xs py-10">สวัสดี! ฉันคือ Nocth เลขาส่วนตัว AI ของคุณ พิมพ์คำถามหรือกดปุ่มลัดด้านบนได้เลย</div>';
+        return;
+      }
+      box.innerHTML = state.chatHistory.map(msg => `
+        <div class="flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}">
+          <div class="max-w-[85%] px-4 py-2.5 rounded-2xl whitespace-pre-wrap leading-relaxed ${
+            msg.role === 'user'
+              ? 'bg-indigo-600 text-white rounded-br-sm'
+              : 'bg-slate-100 text-slate-800 rounded-bl-sm'
+          }">${escapeHTML(msg.text)}</div>
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function clearChatHistory() {
+      state.chatHistory = [];
+      await dbSet('chatHistory', []);
+      renderChat();
+    }
+
+    function sendQuickPrompt(text) {
+      document.getElementById('ai-input').value = text;
+      document.getElementById('ai-form').dispatchEvent(new Event('submit'));
+    }
+
+    document.getElementById('ai-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!navigator.onLine) {
+        alert('ขณะนี้เครื่องกำลังออฟไลน์ ไม่สามารถเรียกใช้ผู้ช่วย AI ได้');
+        return;
+      }
+      const apiKey = state.settings.apiKey?.trim();
+      if (!apiKey) {
+        alert('กรุณากรอก Gemini API Key ในหน้า "ตั้งค่า" ก่อนใช้งาน');
+        switchTab('settings');
+        return;
+      }
+
+      const inputEl = document.getElementById('ai-input');
+      const userText = inputEl.value.trim();
+      if (!userText) return;
+
+      inputEl.value = '';
+      state.chatHistory.push({ role: 'user', text: userText });
+      renderChat();
+
+      const includeCtx = document.getElementById('ai-include-context').checked;
+      let contextBlock = '';
+      if (includeCtx) {
+        contextBlock = `\n\n[ข้อมูลปัจจุบันของผู้ใช้ วันที่ ${todayStr()}]\n` +
+          `- งาน (${state.tasks.length}): ${JSON.stringify(state.tasks.slice(0, 30))}\n` +
+          `- นัดหมาย (${state.appointments.length}): ${JSON.stringify(state.appointments.slice(0, 20))}\n` +
+          `- บันทึก (${state.notes.length}): ${JSON.stringify(state.notes.slice(0, 20))}`;
+      }
+
+      state.chatHistory.push({ role: 'model', text: 'กำลังคิด...' });
+      renderChat();
+
+      try {
+        const model = state.settings.model || 'gemini-2.5-flash';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: {
+              parts: [{ text: 'คุณคือ Nocth (Nocth Secretary) เลขาส่วนตัวอัจฉริยะ ตอบเป็นภาษาไทยที่สุภาพ กระชับ ชัดเจน และช่วยวางแผนหรือสรุปข้อมูลได้อย่างเป็นระบบ' }]
+            },
+            contents: [{ parts: [{ text: userText + contextBlock }] }]
+          })
+        });
+
+        const data = await res.json();
+        state.chatHistory.pop();
+
+        if (!res.ok) {
+          throw new Error(data.error?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ Gemini API');
+        }
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'ไม่ได้รับข้อความตอบกลับจาก AI';
+        state.chatHistory.push({ role: 'model', text: reply });
+      } catch (err) {
+        state.chatHistory.pop();
+        state.chatHistory.push({ role: 'model', text: `❌ ข้อผิดพลาด: ${err.message}` });
+      }
+
+      await dbSet('chatHistory', state.chatHistory);
+      renderChat();
+    });
+
+    document.getElementById('settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      state.settings = {
+        apiKey: document.getElementById('setting-api-key').value.trim(),
+        model: document.getElementById('setting-model').value
+      };
+      await dbSet('settings', state.settings);
+      alert('บันทึกการตั้งค่าเรียบร้อยแล้ว');
+    });
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nocth-secretary-backup-${todayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('import-file').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const imported = JSON.parse(text);
+        if (!confirm('ต้องการนำเข้าข้อมูลจากไฟล์นี้ใช่หรือไม่? (ข้อมูลปัจจุบันจะถูกแทนที่)')) return;
+
+        state.tasks = Array.isArray(imported.tasks) ? imported.tasks : [];
+        state.appointments = Array.isArray(imported.appointments) ? imported.appointments : [];
+        state.notes = Array.isArray(imported.notes) ? imported.notes : [];
+        state.chatHistory = Array.isArray(imported.chatHistory) ? imported.chatHistory : [];
+        if (imported.settings) state.settings = imported.settings;
+
+        await Promise.all([
+          dbSet('tasks', state.tasks),
+          dbSet('appointments', state.appointments),
+          dbSet('notes', state.notes),
+          dbSet('chatHistory', state.chatHistory),
+          dbSet('settings', state.settings)
+        ]);
+        await loadState();
+        alert('นำเข้าข้อมูลสำเร็จ!');
+      } catch (err) {
+        alert('ไฟล์ JSON ไม่ถูกต้อง: ' + err.message);
+      }
+      e.target.value = '';
+    });
+
+    async function resetAllData() {
+      if (!confirm('ยืนยันการล้างข้อมูลทั้งหมด? (ไม่สามารถกู้คืนได้หากไม่ได้ Export ไว้)')) return;
+      state = { tasks: [], appointments: [], notes: [], chatHistory: [], settings: { apiKey: '', model: 'gemini-2.5-flash' } };
+      await Promise.all([
+        dbSet('tasks', []),
+        dbSet('appointments', []),
+        dbSet('notes', []),
+        dbSet('chatHistory', []),
+        dbSet('settings', state.settings)
+      ]);
+      await loadState();
+      alert('ล้างข้อมูลทั้งหมดเรียบร้อยแล้ว');
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => console.error('SW Error:', err));
+      });
+    }
+
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('install-btn-desktop').classList.remove('hidden');
+      document.getElementById('install-btn-mobile').classList.remove('hidden');
+    });
+
+    async function promptInstall() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('install-btn-desktop').classList.add('hidden');
+      document.getElementById('install-btn-mobile').classList.add('hidden');
+    }
+
+    document.getElementById('install-btn-desktop').addEventListener('click', promptInstall);
+    document.getElementById('install-btn-mobile').addEventListener('click', promptInstall);
+
+    function renderAll() {
+      renderDashboard();
+      renderTasks();
+      renderNotes();
+      renderChat();
+    }
+
+    document.getElementById('today-date-label').textContent = new Date().toLocaleDateString('th-TH', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+    updateNetworkStatus();
+    updateNotifBtn();
+    loadState();
+  </script>
+</body>
+</html>
