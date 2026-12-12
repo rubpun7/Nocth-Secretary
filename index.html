@@ -20,9 +20,53 @@
     .tab-content.active { display: block; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Dark Mode Overrides (ทำงานได้ 100% แม้ออฟไลน์) */
+    html.dark body { background-color: #020617; color: #e2e8f0; }
+    html.dark header, html.dark #mobile-nav { background-color: #0f172a; border-color: #1e293b; }
+    html.dark .bg-white { background-color: #0f172a !important; border-color: #1e293b !important; }
+    html.dark .bg-slate-50 { background-color: #1e293b !important; border-color: #334155 !important; }
+    html.dark .bg-slate-100 { background-color: #1e293b !important; color: #e2e8f0 !important; }
+    html.dark .text-slate-800 { color: #f1f5f9 !important; }
+    html.dark .text-slate-700 { color: #cbd5e1 !important; }
+    html.dark .text-slate-600 { color: #94a3b8 !important; }
+    html.dark .text-slate-500 { color: #94a3b8 !important; }
+    html.dark .border-slate-200, html.dark .border-slate-100, html.dark .border-slate-300 { border-color: #334155 !important; }
+    html.dark input, html.dark select, html.dark textarea {
+      background-color: #1e293b !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col md:flex-row">
+
+  <!-- PIN Lock Screen -->
+  <div id="pin-lock-screen" class="hidden fixed inset-0 bg-slate-950 text-white z-50 flex flex-col items-center justify-center p-6">
+    <div class="w-14 h-14 rounded-2xl bg-indigo-600 flex items-center justify-center font-bold text-2xl mb-4 shadow-lg">N</div>
+    <h2 class="text-lg font-bold">Nocth Secretary ถูกล็อกอยู่</h2>
+    <p id="pin-error-msg" class="text-xs text-slate-400 mt-1 mb-6">กรุณาใส่รหัส PIN 4 หลัก</p>
+    <div class="flex gap-3 mb-8" id="pin-dots">
+      <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-500"></span>
+      <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-500"></span>
+      <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-500"></span>
+      <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-500"></span>
+    </div>
+    <div class="grid grid-cols-3 gap-4 max-w-[240px] w-full text-xl font-semibold">
+      <button onclick="pinKey('1')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700">1</button>
+      <button onclick="pinKey('2')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700">2</button>
+      <button onclick="pinKey('3')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700">3</button>
+      <button onclick="pinKey('4')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700">4</button>
+      <button onclick="pinKey('5')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700">5</button>
+      <button onclick="pinKey('6')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700">6</button>
+      <button onclick="pinKey('7')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700">7</button>
+      <button onclick="pinKey('8')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700">8</button>
+      <button onclick="pinKey('9')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700">9</button>
+      <div></div>
+      <button onclick="pinKey('0')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700">0</button>
+      <button onclick="pinBackspace()" class="h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 text-base">⌫</button>
+    </div>
+  </div>
 
   <!-- Desktop Sidebar -->
   <aside class="hidden md:flex md:flex-col md:w-64 bg-slate-900 text-white min-h-screen p-4 shrink-0">
@@ -40,6 +84,9 @@
       </button>
       <button data-tab="tasks" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
         <span>✅</span><span>งาน & โปรเจกต์</span>
+      </button>
+      <button data-tab="expenses" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
+        <span>💰</span><span>รายรับ-รายจ่าย</span>
       </button>
       <button data-tab="notes" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
         <span>📝</span><span>จดบันทึก (Notes)</span>
@@ -66,23 +113,35 @@
   <!-- Main Area -->
   <div class="flex-1 flex flex-col min-h-screen pb-20 md:pb-0">
     <!-- Top Header -->
-    <header class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-20">
-      <div class="flex items-center gap-2.5">
-        <div class="md:hidden w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">N</div>
-        <div>
-          <h2 id="page-title" class="font-bold text-slate-800 text-base md:text-lg">แดชบอร์ด & ตารางเวลา</h2>
-          <p id="today-date-label" class="text-xs text-slate-500"></p>
+    <header class="bg-white border-b border-slate-200 px-3 md:px-4 py-3 flex items-center justify-between sticky top-0 z-20 gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="md:hidden w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shrink-0">N</div>
+        <div class="truncate">
+          <h2 id="page-title" class="font-bold text-slate-800 text-sm md:text-lg truncate">แดชบอร์ด & ตารางเวลา</h2>
+          <p id="today-date-label" class="text-[11px] text-slate-500 truncate"></p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button id="install-btn-mobile" class="hidden md:hidden px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold">
-          📲 ติดตั้ง
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="pomo-toggle-btn" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition" title="จับเวลาโฟกัส">
+          🍅 <span id="pomo-header-time">25:00</span>
         </button>
-        <button id="notif-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-          🔔 แจ้งเตือน
+        <button id="calc-toggle-btn" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition" title="เครื่องคิดเลข">
+          🧮
         </button>
-        <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-medium">
+        <button id="theme-toggle-btn" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="สลับโหมดมืด/สว่าง">
+          🌙
+        </button>
+        <button id="lock-now-btn" class="hidden px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="ล็อกหน้าจอ">
+          🔒
+        </button>
+        <button id="install-btn-mobile" class="hidden md:hidden px-2 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold">
+          📲
+        </button>
+        <button id="notif-btn" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          🔔
+        </button>
+        <div class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-100 text-xs font-medium">
           <span class="w-2 h-2 rounded-full bg-emerald-500 status-dot"></span>
           <span class="status-text hidden sm:inline">ออนไลน์</span>
         </div>
@@ -91,7 +150,7 @@
 
     <!-- Offline Global Banner -->
     <div id="offline-banner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-800 px-4 py-2 text-xs font-medium text-center">
-      ⚡ โหมดออฟไลน์: คุณยังจัดการงาน นัดหมาย และจดบันทึกใน Nocth ได้ตามปกติ (ผู้ช่วย AI จะใช้งานได้เมื่อเชื่อมต่ออินเทอร์เน็ต)
+      ⚡ โหมดออฟไลน์: จัดการงาน นัดหมาย รายรับ-รายจ่าย บันทึก เครื่องคิดเลข และจับเวลาโฟกัสได้ตามปกติ
     </div>
 
     <!-- Content Container -->
@@ -109,12 +168,12 @@
             <p id="stat-pending-tasks" class="text-2xl font-bold text-amber-600 mt-1">0</p>
           </div>
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <p class="text-xs text-slate-500">นัดหมายวันนี้</p>
-            <p id="stat-today-appts" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+            <p class="text-xs text-slate-500">รายจ่ายเดือนนี้</p>
+            <p id="stat-month-expense" class="text-2xl font-bold text-rose-600 mt-1">฿0</p>
           </div>
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <p class="text-xs text-slate-500">บันทึกทั้งหมด</p>
-            <p id="stat-total-notes" class="text-2xl font-bold text-slate-700 mt-1">0</p>
+            <p class="text-xs text-slate-500">นัดหมายวันนี้</p>
+            <p id="stat-today-appts" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
           </div>
         </div>
 
@@ -154,8 +213,11 @@
           <h3 id="task-form-title" class="font-bold text-slate-800 mb-3">➕ เพิ่มงาน / โปรเจกต์ใหม่</h3>
           <form id="task-form" class="grid grid-cols-1 md:grid-cols-4 gap-3">
             <input type="hidden" id="task-edit-id" />
-            <input type="text" id="task-title" placeholder="ชื่องานที่ต้องทำ..." required class="md:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            <input type="text" id="task-category" placeholder="หมวดหมู่/โปรเจกต์ (เช่น งาน, ส่วนตัว)" list="category-suggestions" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <div class="md:col-span-2 flex gap-2">
+              <input type="text" id="task-title" placeholder="ชื่องานที่ต้องทำ..." required class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="button" onclick="startVoiceInput('task-title', this)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm" title="พูดเพื่อพิมพ์">🎤</button>
+            </div>
+            <input type="text" id="task-category" placeholder="หมวดหมู่/โปรเจกต์" list="category-suggestions" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <datalist id="category-suggestions">
               <option value="งานประจำ"></option>
               <option value="โปรเจกต์ส่วนตัว"></option>
@@ -203,10 +265,68 @@
         <div id="task-list" class="space-y-2.5"></div>
       </section>
 
-      <!-- TAB 3: NOTES -->
+      <!-- TAB 3: QUICK EXPENSE TRACKER -->
+      <section id="tab-expenses" class="tab-content space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div>
+            <p class="text-xs text-slate-500">เลือกเดือนที่ต้องการดูสรุป</p>
+            <input type="month" id="expense-month-filter" class="mt-1 px-3 py-1.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div class="flex gap-4 text-right">
+            <div>
+              <p class="text-[11px] text-slate-500">รายรับรวม</p>
+              <p id="exp-sum-income" class="text-base font-bold text-emerald-600">฿0</p>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-500">รายจ่ายรวม</p>
+              <p id="exp-sum-expense" class="text-base font-bold text-rose-600">฿0</p>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-500">คงเหลือ</p>
+              <p id="exp-sum-balance" class="text-base font-bold text-indigo-600">฿0</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-slate-800 mb-3">💰 บันทึกรายรับ-รายจ่ายด่วน</h3>
+          <form id="expense-form" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <select id="exp-type" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="expense">💸 รายจ่าย</option>
+              <option value="income">💵 รายรับ</option>
+            </select>
+            <input type="text" id="exp-title" placeholder="รายการ (เช่น ค่ากาแฟ, เงินเดือน)" required class="md:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <div class="flex gap-1.5">
+              <input type="number" step="0.01" id="exp-amount" placeholder="จำนวนเงิน (บาท)" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <button type="button" onclick="pullFromCalc()" class="px-2.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-medium shrink-0" title="ดึงยอดล่าสุดจากเครื่องคิดเลข">🧮</button>
+            </div>
+            <select id="exp-category" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="อาหาร/เครื่องดื่ม">🍔 อาหาร/เครื่องดื่ม</option>
+              <option value="เดินทาง">🚗 เดินทาง</option>
+              <option value="ช้อปปิ้ง">🛍️ ช้อปปิ้ง</option>
+              <option value="บิล/ค่าใช้จ่าย">🧾 บิล/ค่าใช้จ่าย</option>
+              <option value="รายได้/เงินเดือน">💼 รายได้/เงินเดือน</option>
+              <option value="อื่นๆ">📦 อื่นๆ</option>
+            </select>
+            <input type="date" id="exp-date" required class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="submit" class="md:col-span-2 bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-xl text-sm font-medium transition">
+              + บันทึกรายการ
+            </button>
+          </form>
+        </div>
+
+        <div id="expense-list" class="space-y-2"></div>
+      </section>
+
+      <!-- TAB 4: NOTES -->
       <section id="tab-notes" class="tab-content space-y-5">
         <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-          <h3 id="note-form-title" class="font-bold text-slate-800">📝 จดบันทึกใหม่</h3>
+          <div class="flex items-center justify-between">
+            <h3 id="note-form-title" class="font-bold text-slate-800">📝 จดบันทึกใหม่</h3>
+            <button type="button" onclick="startVoiceInput('note-content', this, true)" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium">
+              🎤 พูดเพื่อจดบันทึก
+            </button>
+          </div>
           <form id="note-form" class="space-y-3">
             <input type="hidden" id="note-edit-id" />
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -230,7 +350,7 @@
         <div id="note-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- TAB 4: AI ASSISTANT (GEMINI) -->
+      <!-- TAB 5: AI ASSISTANT (GEMINI) -->
       <section id="tab-ai" class="tab-content space-y-4">
         <div id="ai-offline-alert" class="hidden bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl text-sm flex items-start gap-3">
           <span class="text-xl">📡</span>
@@ -246,8 +366,11 @@
               <button type="button" onclick="sendQuickPrompt('ช่วยวางแผนและจัดลำดับความสำคัญงานวันนี้และนัดหมายของฉันหน่อย')" class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-medium transition">
                 ✨ วางแผนงานวันนี้
               </button>
+              <button type="button" onclick="sendQuickPrompt('ช่วยสรุปรายรับรายจ่ายและให้คำแนะนำการเงินจากข้อมูลล่าสุดของฉันหน่อย')" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg text-xs font-medium transition">
+                💰 สรุปการเงิน
+              </button>
               <button type="button" onclick="sendQuickPrompt('ช่วยสรุปบันทึกทั้งหมดของฉันให้กระชับและดึงประเด็นสำคัญออกมาหน่อย')" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-medium transition">
-                📋 สรุปบันทึกทั้งหมด
+                📋 สรุปบันทึก
               </button>
               <button type="button" onclick="clearChatHistory()" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-medium transition">
                 🗑️ ล้างแชท
@@ -255,13 +378,14 @@
             </div>
             <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
               <input type="checkbox" id="ai-include-context" checked class="rounded text-indigo-600" />
-              <span>แนบข้อมูลงานและบันทึกให้ AI</span>
+              <span>แนบข้อมูลให้ AI</span>
             </label>
           </div>
 
           <div id="ai-chat-box" class="flex-1 p-4 overflow-y-auto space-y-3 text-sm"></div>
 
           <form id="ai-form" class="p-3 border-t border-slate-200 flex gap-2">
+            <button type="button" onclick="startVoiceInput('ai-input', this)" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm" title="พูดเพื่อสั่งงาน AI">🎤</button>
             <input type="text" id="ai-input" placeholder="พิมพ์คุยกับ Nocth หรือสั่งให้ช่วยสรุปงาน..." required class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             <button type="submit" id="ai-send-btn" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white rounded-xl text-sm font-medium transition">
               ส่ง
@@ -270,29 +394,45 @@
         </div>
       </section>
 
-      <!-- TAB 5: SETTINGS & BACKUP -->
+      <!-- TAB 6: SETTINGS & BACKUP -->
       <section id="tab-settings" class="tab-content space-y-6">
+        <!-- Gemini API -->
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <h3 class="font-bold text-slate-800">🔑 ตั้งค่า Gemini API</h3>
-          <p class="text-xs text-slate-500">API Key จะถูกเก็บไว้ใน IndexedDB บนเครื่องของคุณเท่านั้น ไม่มีการส่งไปยังเซิร์ฟเวอร์อื่น</p>
+          <p class="text-xs text-slate-500">ขอ API Key ฟรีได้ที่ aistudio.google.com/apikey (คีย์จะถูกเก็บไว้ในเครื่องของคุณเท่านั้น)</p>
           <form id="settings-form" class="space-y-3">
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">Gemini API Key</label>
               <input type="password" id="setting-api-key" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">โมเดล Gemini</label>
-              <select id="setting-model" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-                <option value="gemini-2.5-flash">gemini-2.5-flash (แนะนำ - เร็วและประหยัด)</option>
-                <option value="gemini-2.5-pro">gemini-2.5-pro (วิเคราะห์ซับซ้อน)</option>
-              </select>
+              <label class="block text-xs font-medium text-slate-700 mb-1">โมเดล Gemini (รองรับพิมพ์ชื่อโมเดลเองได้)</label>
+              <input type="text" id="setting-model" list="gemini-models" placeholder="gemini-3.8-flash" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <datalist id="gemini-models">
+                <option value="gemini-3.8-flash">Gemini 3.8 Flash (ฟรี - แนะนำ)</option>
+                <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (ฟรี - รุ่นใหม่)</option>
+                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (ฟรี - เร็วที่สุด)</option>
+                <option value="gemini-4-carbon">Gemini 4 Carbon (แบบจ่ายเงิน)</option>
+              </datalist>
             </div>
             <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-sm font-medium transition">
-              บันทึกการตั้งค่า
+              บันทึกการตั้งค่า API
             </button>
           </form>
         </div>
 
+        <!-- PIN Lock Settings -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <h3 class="font-bold text-slate-800">🔒 ตั้งค่ารหัสล็อกแอป (PIN 4 หลัก)</h3>
+          <p class="text-xs text-slate-500">ตั้งรหัสผ่าน 4 หลักเพื่อป้องกันผู้อื่นเปิดดูบันทึกและข้อมูลส่วนตัว (เว้นว่างแล้วกดบันทึกเพื่อปิดการล็อก)</p>
+          <form id="pin-form" class="flex flex-wrap gap-2 items-center">
+            <input type="password" id="setting-pin" maxlength="4" pattern="\d{4}" inputmode="numeric" placeholder="รหัส PIN 4 หลัก" class="px-3 py-2 rounded-xl border border-slate-300 text-sm w-44" />
+            <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-medium">บันทึกรหัส PIN</button>
+            <button type="button" onclick="disablePin()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-sm font-medium">ปิดการล็อก</button>
+          </form>
+        </div>
+
+        <!-- Export / Import JSON -->
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <h3 class="font-bold text-slate-800">💾 จัดการข้อมูลออฟไลน์ (Export / Import JSON)</h3>
           <p class="text-xs text-slate-500">ส่งออกข้อมูลทั้งหมดเป็นไฟล์ JSON เพื่อย้ายระหว่างคอมพิวเตอร์กับมือถือ หรือสำรองข้อมูลไว้</p>
@@ -314,26 +454,99 @@
     </main>
   </div>
 
+  <!-- Pomodoro Timer Modal -->
+  <div id="pomo-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <span class="font-bold text-sm">🍅 จับเวลาโฟกัส (Pomodoro)</span>
+        <button id="pomo-close-btn" class="text-slate-400 hover:text-white text-lg leading-none">✕</button>
+      </div>
+      <div class="p-6 text-center space-y-4">
+        <div class="flex justify-center gap-2 text-xs">
+          <button onclick="setPomoMode('work')" id="pomo-mode-work" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-medium">ทำงาน (25 นาที)</button>
+          <button onclick="setPomoMode('break')" id="pomo-mode-break" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-medium">พัก (5 นาที)</button>
+        </div>
+        <div id="pomo-display" class="text-5xl font-bold text-slate-800 tracking-wider font-mono">25:00</div>
+        <div class="flex justify-center gap-2">
+          <button onclick="togglePomo()" id="pomo-start-btn" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">▶ เริ่มจับเวลา</button>
+          <button onclick="resetPomo()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">รีเซ็ต</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calculator Modal -->
+  <div id="calc-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <span class="font-bold text-sm">🧮 เครื่องคิดเลข Nocth</span>
+        <button id="calc-close-btn" class="text-slate-400 hover:text-white text-lg leading-none">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="bg-slate-100 p-3 rounded-2xl text-right">
+          <div id="calc-history-preview" class="text-[11px] text-slate-400 h-4 truncate"></div>
+          <input type="text" id="calc-display" readonly value="0" class="w-full bg-transparent text-right text-2xl font-bold text-slate-800 focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-4 gap-2 text-sm font-semibold">
+          <button onclick="calcClear()" class="py-3 rounded-xl bg-red-50 text-red-600 hover:bg-red-100">C</button>
+          <button onclick="calcBackspace()" class="py-3 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">⌫</button>
+          <button onclick="calcInput('%')" class="py-3 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">%</button>
+          <button onclick="calcInput('/')" class="py-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100">÷</button>
+
+          <button onclick="calcInput('7')" class="py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200">7</button>
+          <button onclick="calcInput('8')" class="py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200">8</button>
+          <button onclick="calcInput('9')" class="py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200">9</button>
+          <button onclick="calcInput('*')" class="py-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100">×</button>
+
+          <button onclick="calcInput('4')" class="py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200">4</button>
+          <button onclick="calcInput('5')" class="py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200">5</button>
+          <button onclick="calcInput('6')" class="py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200">6</button>
+          <button onclick="calcInput('-')" class="py-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100">−</button>
+
+          <button onclick="calcInput('1')" class="py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200">1</button>
+          <button onclick="calcInput('2')" class="py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200">2</button>
+          <button onclick="calcInput('3')" class="py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200">3</button>
+          <button onclick="calcInput('+')" class="py-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100">+</button>
+
+          <button onclick="calcInput('0')" class="col-span-2 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200">0</button>
+          <button onclick="calcInput('.')" class="py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200">.</button>
+          <button onclick="calcEvaluate()" class="py-3 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700">=</button>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <button onclick="calcCopy()" class="text-xs text-indigo-600 hover:underline font-medium">📋 คัดลอกผลลัพธ์</button>
+          <span id="calc-copy-msg" class="text-[11px] text-emerald-600 font-medium hidden">คัดลอกแล้ว!</span>
+        </div>
+        <div id="calc-history-list" class="text-[11px] text-slate-500 border-t border-slate-100 pt-2 space-y-1 max-h-20 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Mobile Bottom Navigation -->
   <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex justify-around py-2 z-30">
-    <button data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center text-[11px] font-medium text-indigo-600">
-      <span class="text-lg">📊</span><span>หน้าหลัก</span>
+    <button data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center text-[10px] font-medium text-indigo-600">
+      <span class="text-base">📊</span><span>หน้าหลัก</span>
     </button>
-    <button data-tab="tasks" class="mobile-nav-btn flex flex-col items-center text-[11px] font-medium text-slate-500">
-      <span class="text-lg">✅</span><span>งาน</span>
+    <button data-tab="tasks" class="mobile-nav-btn flex flex-col items-center text-[10px] font-medium text-slate-500">
+      <span class="text-base">✅</span><span>งาน</span>
     </button>
-    <button data-tab="notes" class="mobile-nav-btn flex flex-col items-center text-[11px] font-medium text-slate-500">
-      <span class="text-lg">📝</span><span>บันทึก</span>
+    <button data-tab="expenses" class="mobile-nav-btn flex flex-col items-center text-[10px] font-medium text-slate-500">
+      <span class="text-base">💰</span><span>การเงิน</span>
     </button>
-    <button data-tab="ai" class="mobile-nav-btn flex flex-col items-center text-[11px] font-medium text-slate-500">
-      <span class="text-lg">🤖</span><span>AI</span>
+    <button data-tab="notes" class="mobile-nav-btn flex flex-col items-center text-[10px] font-medium text-slate-500">
+      <span class="text-base">📝</span><span>บันทึก</span>
     </button>
-    <button data-tab="settings" class="mobile-nav-btn flex flex-col items-center text-[11px] font-medium text-slate-500">
-      <span class="text-lg">⚙️</span><span>ตั้งค่า</span>
+    <button data-tab="ai" class="mobile-nav-btn flex flex-col items-center text-[10px] font-medium text-slate-500">
+      <span class="text-base">🤖</span><span>AI</span>
+    </button>
+    <button data-tab="settings" class="mobile-nav-btn flex flex-col items-center text-[10px] font-medium text-slate-500">
+      <span class="text-base">⚙️</span><span>ตั้งค่า</span>
     </button>
   </nav>
 
   <script>
+    // ==========================================
+    // 1. INDEXEDDB WRAPPER
+    // ==========================================
     const DB_NAME = 'NocthSecretaryDB';
     const DB_VERSION = 1;
     const STORE_NAME = 'appData';
@@ -343,9 +556,7 @@
         const req = indexedDB.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = (e) => {
           const db = e.target.result;
-          if (!db.objectStoreNames.contains(STORE_NAME)) {
-            db.createObjectStore(STORE_NAME);
-          }
+          if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -372,15 +583,20 @@
       });
     }
 
+    // ==========================================
+    // 2. STATE & HELPERS
+    // ==========================================
     let state = {
       tasks: [],
       appointments: [],
+      expenses: [],
       notes: [],
       chatHistory: [],
-      settings: { apiKey: '', model: 'gemini-2.5-flash' }
+      settings: { apiKey: '', model: 'gemini-3.8-flash', darkMode: false, pin: '' }
     };
 
     const todayStr = () => new Date().toISOString().split('T')[0];
+    const currentMonthStr = () => todayStr().slice(0, 7);
 
     function escapeHTML(str = '') {
       return String(str).replace(/[&<>"']/g, (m) => ({
@@ -391,21 +607,111 @@
     async function loadState() {
       state.tasks = await dbGet('tasks', []);
       state.appointments = await dbGet('appointments', []);
+      state.expenses = await dbGet('expenses', []);
       state.notes = await dbGet('notes', []);
       state.chatHistory = await dbGet('chatHistory', []);
-      state.settings = await dbGet('settings', { apiKey: '', model: 'gemini-2.5-flash' });
+      state.settings = await dbGet('settings', { apiKey: '', model: 'gemini-3.8-flash', darkMode: false, pin: '' });
 
       document.getElementById('setting-api-key').value = state.settings.apiKey || '';
-      document.getElementById('setting-model').value = state.settings.model || 'gemini-2.5-flash';
+      document.getElementById('setting-model').value = state.settings.model || 'gemini-3.8-flash';
+      document.getElementById('setting-pin').value = state.settings.pin || '';
       document.getElementById('appt-date').value = todayStr();
       document.getElementById('task-due').value = todayStr();
+      document.getElementById('exp-date').value = todayStr();
+      document.getElementById('expense-month-filter').value = currentMonthStr();
 
+      applyTheme();
+      checkPinLockOnLoad();
       renderAll();
     }
 
+    // ==========================================
+    // 3. DARK MODE & PIN LOCK
+    // ==========================================
+    function applyTheme() {
+      const isDark = !!state.settings.darkMode;
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('theme-toggle-btn').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    document.getElementById('theme-toggle-btn').addEventListener('click', async () => {
+      state.settings.darkMode = !state.settings.darkMode;
+      await dbSet('settings', state.settings);
+      applyTheme();
+    });
+
+    let pinBuffer = '';
+    function checkPinLockOnLoad() {
+      const hasPin = state.settings.pin && state.settings.pin.length === 4;
+      document.getElementById('lock-now-btn').classList.toggle('hidden', !hasPin);
+      if (hasPin) lockApp();
+    }
+
+    function lockApp() {
+      pinBuffer = '';
+      updatePinDots();
+      document.getElementById('pin-error-msg').textContent = 'กรุณาใส่รหัส PIN 4 หลัก';
+      document.getElementById('pin-lock-screen').classList.remove('hidden');
+    }
+
+    document.getElementById('lock-now-btn').addEventListener('click', lockApp);
+
+    function updatePinDots() {
+      const dots = document.querySelectorAll('#pin-dots span');
+      dots.forEach((d, idx) => {
+        d.className = `w-3.5 h-3.5 rounded-full border-2 ${idx < pinBuffer.length ? 'bg-indigo-500 border-indigo-500' : 'border-slate-500'}`;
+      });
+    }
+
+    function pinKey(num) {
+      if (pinBuffer.length >= 4) return;
+      pinBuffer += num;
+      updatePinDots();
+      if (pinBuffer.length === 4) {
+        if (pinBuffer === state.settings.pin) {
+          document.getElementById('pin-lock-screen').classList.add('hidden');
+          pinBuffer = '';
+        } else {
+          document.getElementById('pin-error-msg').textContent = '❌ รหัส PIN ไม่ถูกต้อง ลองใหม่';
+          pinBuffer = '';
+          setTimeout(updatePinDots, 250);
+        }
+      }
+    }
+
+    function pinBackspace() {
+      pinBuffer = pinBuffer.slice(0, -1);
+      updatePinDots();
+    }
+
+    document.getElementById('pin-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const val = document.getElementById('setting-pin').value.trim();
+      if (val && !/^\d{4}$/.test(val)) {
+        alert('กรุณากรอกตัวเลข 4 หลักเท่านั้น');
+        return;
+      }
+      state.settings.pin = val;
+      await dbSet('settings', state.settings);
+      document.getElementById('lock-now-btn').classList.toggle('hidden', !val);
+      alert(val ? 'ตั้งรหัส PIN เรียบร้อยแล้ว' : 'ปิดการใช้รหัส PIN แล้ว');
+    });
+
+    async function disablePin() {
+      state.settings.pin = '';
+      document.getElementById('setting-pin').value = '';
+      await dbSet('settings', state.settings);
+      document.getElementById('lock-now-btn').classList.add('hidden');
+      alert('ปิดการใช้รหัส PIN แล้ว');
+    }
+
+    // ==========================================
+    // 4. NAVIGATION & NETWORK STATUS
+    // ==========================================
     const tabTitles = {
       dashboard: 'แดชบอร์ด & ตารางเวลา',
       tasks: 'ติดตามงาน & โปรเจกต์',
+      expenses: 'รายรับ-รายจ่าย',
       notes: 'จดบันทึก (Notes)',
       ai: 'ผู้ช่วย AI (Gemini)',
       settings: 'ตั้งค่า & สำรองข้อมูล'
@@ -422,7 +728,7 @@
       });
       document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
         const active = btn.dataset.tab === tabId;
-        btn.className = `mobile-nav-btn flex flex-col items-center text-[11px] font-medium ${active ? 'text-indigo-600' : 'text-slate-500'}`;
+        btn.className = `mobile-nav-btn flex flex-col items-center text-[10px] font-medium ${active ? 'text-indigo-600' : 'text-slate-500'}`;
       });
     }
 
@@ -446,21 +752,197 @@
     window.addEventListener('online', updateNetworkStatus);
     window.addEventListener('offline', updateNetworkStatus);
 
-    function updateNotifBtn() {
-      const btn = document.getElementById('notif-btn');
-      if (!('Notification' in window)) {
-        btn.textContent = '🔕 ไม่รองรับ';
-        btn.disabled = true;
+    // ==========================================
+    // 5. VOICE-TO-TEXT (WEB SPEECH API)
+    // ==========================================
+    function startVoiceInput(targetId, btnEl, append = false) {
+      if (!navigator.onLine) {
+        alert('ระบบพิมพ์ด้วยเสียงของเบราว์เซอร์ต้องใช้อินเทอร์เน็ตชั่วคราว');
         return;
       }
-      if (Notification.permission === 'granted') {
-        btn.textContent = '🔔 แจ้งเตือน: เปิด';
-        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
-      } else if (Notification.permission === 'denied') {
-        btn.textContent = '🔕 ถูกบล็อก';
-        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-red-50 text-red-700';
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        alert('เบราว์เซอร์นี้ไม่รองรับการสั่งงานด้วยเสียง (แนะนำ Chrome หรือ Edge)');
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = 'th-TH';
+      rec.interimResults = false;
+
+      const origText = btnEl.textContent;
+      btnEl.textContent = '🔴 กำลังฟัง...';
+      btnEl.disabled = true;
+
+      rec.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        const input = document.getElementById(targetId);
+        input.value = append && input.value ? `${input.value}\n${transcript}` : transcript;
+      };
+      rec.onerror = (e) => {
+        alert('ไม่สามารถรับเสียงได้: ' + e.error);
+      };
+      rec.onend = () => {
+        btnEl.textContent = origText;
+        btnEl.disabled = false;
+      };
+      rec.start();
+    }
+
+    // ==========================================
+    // 6. POMODORO TIMER (OFFLINE + BEEP)
+    // ==========================================
+    let pomoMode = 'work';
+    let pomoSeconds = 25 * 60;
+    let pomoInterval = null;
+
+    document.getElementById('pomo-toggle-btn').addEventListener('click', () => {
+      document.getElementById('pomo-modal').classList.remove('hidden');
+    });
+    document.getElementById('pomo-close-btn').addEventListener('click', () => {
+      document.getElementById('pomo-modal').classList.add('hidden');
+    });
+
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = 880;
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.8);
+        osc.stop(ctx.currentTime + 0.8);
+      } catch (_) {}
+    }
+
+    function updatePomoUI() {
+      const m = String(Math.floor(pomoSeconds / 60)).padStart(2, '0');
+      const s = String(pomoSeconds % 60).padStart(2, '0');
+      const txt = `${m}:${s}`;
+      document.getElementById('pomo-display').textContent = txt;
+      document.getElementById('pomo-header-time').textContent = txt;
+    }
+
+    function setPomoMode(mode) {
+      clearInterval(pomoInterval);
+      pomoInterval = null;
+      pomoMode = mode;
+      pomoSeconds = mode === 'work' ? 25 * 60 : 5 * 60;
+      document.getElementById('pomo-start-btn').textContent = '▶ เริ่มจับเวลา';
+      document.getElementById('pomo-mode-work').className = `px-3 py-1.5 rounded-xl font-medium ${mode === 'work' ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-700'}`;
+      document.getElementById('pomo-mode-break').className = `px-3 py-1.5 rounded-xl font-medium ${mode === 'break' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}`;
+      updatePomoUI();
+    }
+
+    function togglePomo() {
+      const btn = document.getElementById('pomo-start-btn');
+      if (pomoInterval) {
+        clearInterval(pomoInterval);
+        pomoInterval = null;
+        btn.textContent = '▶ ทำต่อ';
       } else {
-        btn.textContent = '🔔 เปิดแจ้งเตือน';
+        btn.textContent = '⏸ หยุดชั่วคราว';
+        pomoInterval = setInterval(() => {
+          pomoSeconds--;
+          updatePomoUI();
+          if (pomoSeconds <= 0) {
+            clearInterval(pomoInterval);
+            pomoInterval = null;
+            playBeep();
+            triggerNotification(
+              pomoMode === 'work' ? '🍅 ครบเวลาโฟกัส 25 นาทีแล้ว!' : '☕ หมดเวลาพักแล้ว!',
+              pomoMode === 'work' ? 'ได้เวลาพัก 5 นาทีครับ' : 'กลับมาลุยงานกันต่อ!'
+            );
+            setPomoMode(pomoMode === 'work' ? 'break' : 'work');
+          }
+        }, 1000);
+      }
+    }
+
+    function resetPomo() {
+      setPomoMode(pomoMode);
+    }
+
+    // ==========================================
+    // 7. CALCULATOR LOGIC
+    // ==========================================
+    let calcExpr = '';
+    let calcHistory = [];
+
+    document.getElementById('calc-toggle-btn').addEventListener('click', () => {
+      document.getElementById('calc-modal').classList.remove('hidden');
+    });
+    document.getElementById('calc-close-btn').addEventListener('click', () => {
+      document.getElementById('calc-modal').classList.add('hidden');
+    });
+    document.getElementById('calc-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'calc-modal') e.target.classList.add('hidden');
+    });
+
+    function updateCalcDisplay() {
+      document.getElementById('calc-display').value = calcExpr || '0';
+    }
+    function calcInput(val) {
+      if (calcExpr === 'Error') calcExpr = '';
+      calcExpr += val;
+      updateCalcDisplay();
+    }
+    function calcClear() {
+      calcExpr = '';
+      document.getElementById('calc-history-preview').textContent = '';
+      updateCalcDisplay();
+    }
+    function calcBackspace() {
+      if (calcExpr === 'Error') calcExpr = '';
+      calcExpr = calcExpr.slice(0, -1);
+      updateCalcDisplay();
+    }
+    function calcEvaluate() {
+      if (!calcExpr) return;
+      try {
+        const sanitized = calcExpr.replace(/%/g, '/100');
+        if (!/^[0-9+\-*/().\s]+$/.test(sanitized)) throw new Error('Invalid');
+        const result = Function('"use strict";return (' + sanitized + ')')();
+        if (!isFinite(result)) throw new Error('Math Error');
+        const formatted = Number.isInteger(result) ? String(result) : String(parseFloat(result.toFixed(8)));
+        document.getElementById('calc-history-preview').textContent = `${calcExpr} =`;
+        calcHistory.unshift(`${calcExpr} = ${formatted}`);
+        calcHistory = calcHistory.slice(0, 5);
+        document.getElementById('calc-history-list').innerHTML = calcHistory.map(h => `<div>${escapeHTML(h)}</div>`).join('');
+        calcExpr = formatted;
+        updateCalcDisplay();
+      } catch {
+        calcExpr = 'Error';
+        updateCalcDisplay();
+      }
+    }
+    function calcCopy() {
+      const val = document.getElementById('calc-display').value;
+      navigator.clipboard?.writeText(val);
+      const msg = document.getElementById('calc-copy-msg');
+      msg.classList.remove('hidden');
+      setTimeout(() => msg.classList.add('hidden'), 1500);
+    }
+    function pullFromCalc() {
+      const val = parseFloat(document.getElementById('calc-display').value);
+      if (!isNaN(val) && val > 0) {
+        document.getElementById('exp-amount').value = val;
+      } else {
+        document.getElementById('calc-modal').classList.remove('hidden');
+      }
+    }
+
+    // ==========================================
+    // 8. NOTIFICATIONS
+    // ==========================================
+    function updateNotifBtn() {
+      const btn = document.getElementById('notif-btn');
+      if (!('Notification' in window)) { btn.disabled = true; return; }
+      if (Notification.permission === 'granted') {
+        btn.className = 'px-2 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else if (Notification.permission === 'denied') {
+        btn.className = 'px-2 py-1.5 rounded-lg text-xs font-medium bg-red-50 text-red-700';
       }
     }
 
@@ -468,19 +950,14 @@
       if (!('Notification' in window)) return;
       const perm = await Notification.requestPermission();
       updateNotifBtn();
-      if (perm === 'granted') {
-        triggerNotification('Nocth พร้อมแจ้งเตือน', 'ระบบจะแจ้งเตือนเมื่อถึงเวลานัดหมายของคุณ');
-      }
+      if (perm === 'granted') triggerNotification('Nocth พร้อมแจ้งเตือน', 'ระบบจะแจ้งเตือนนัดหมายและ Pomodoro');
     });
 
     async function triggerNotification(title, body) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
       try {
         const reg = await navigator.serviceWorker.getRegistration();
-        if (reg && reg.showNotification) {
-          await reg.showNotification(title, { body, tag: title });
-          return;
-        }
+        if (reg && reg.showNotification) { await reg.showNotification(title, { body, tag: title }); return; }
       } catch (_) {}
       new Notification(title, { body });
     }
@@ -500,17 +977,19 @@
       if (changed) await dbSet('appointments', state.appointments);
     }, 30000);
 
+    // ==========================================
+    // 9. DASHBOARD, TASKS, EXPENSES, NOTES
+    // ==========================================
     document.getElementById('appt-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const newAppt = {
+      state.appointments.push({
         id: Date.now().toString(),
         title: document.getElementById('appt-title').value.trim(),
         date: document.getElementById('appt-date').value,
         time: document.getElementById('appt-time').value,
         location: document.getElementById('appt-location').value.trim(),
         notified: false
-      };
-      state.appointments.push(newAppt);
+      });
       await dbSet('appointments', state.appointments);
       e.target.reset();
       document.getElementById('appt-date').value = todayStr();
@@ -525,20 +1004,23 @@
 
     function renderDashboard() {
       const today = todayStr();
+      const curMonth = currentMonthStr();
       const todayTasks = state.tasks.filter(t => t.due === today);
       const pendingTasks = state.tasks.filter(t => t.status !== 'done');
       const todayAppts = state.appointments.filter(a => a.date === today);
+      const monthExp = state.expenses
+        .filter(x => x.type === 'expense' && x.date.startsWith(curMonth))
+        .reduce((s, x) => s + Number(x.amount), 0);
 
       document.getElementById('stat-today-tasks').textContent = todayTasks.length;
       document.getElementById('stat-pending-tasks').textContent = pendingTasks.length;
+      document.getElementById('stat-month-expense').textContent = `฿${monthExp.toLocaleString()}`;
       document.getElementById('stat-today-appts').textContent = todayAppts.length;
-      document.getElementById('stat-total-notes').textContent = state.notes.length;
 
       const tasksEl = document.getElementById('dashboard-today-tasks');
-      if (todayTasks.length === 0) {
-        tasksEl.innerHTML = '<p class="text-slate-400 text-xs py-4 text-center">ยังไม่มีงานที่กำหนดส่งวันนี้</p>';
-      } else {
-        tasksEl.innerHTML = todayTasks.map(t => `
+      tasksEl.innerHTML = todayTasks.length === 0
+        ? '<p class="text-slate-400 text-xs py-4 text-center">ยังไม่มีงานที่กำหนดส่งวันนี้</p>'
+        : todayTasks.map(t => `
           <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 bg-slate-50">
             <label class="flex items-center gap-2.5 cursor-pointer flex-1">
               <input type="checkbox" ${t.status === 'done' ? 'checked' : ''} onchange="toggleTaskDone('${t.id}')" class="rounded text-indigo-600" />
@@ -547,14 +1029,12 @@
             <span class="text-[11px] px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${escapeHTML(t.category || 'ทั่วไป')}</span>
           </div>
         `).join('');
-      }
 
       const apptEl = document.getElementById('appt-list');
       const sortedAppts = [...state.appointments].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-      if (sortedAppts.length === 0) {
-        apptEl.innerHTML = '<p class="text-slate-400 text-xs py-4 text-center">ยังไม่มีนัดหมาย</p>';
-      } else {
-        apptEl.innerHTML = sortedAppts.map(a => `
+      apptEl.innerHTML = sortedAppts.length === 0
+        ? '<p class="text-slate-400 text-xs py-4 text-center">ยังไม่มีนัดหมาย</p>'
+        : sortedAppts.map(a => `
           <div class="flex items-start justify-between p-3 rounded-xl border ${a.date === today ? 'border-indigo-200 bg-indigo-50/40' : 'border-slate-100 bg-slate-50'}">
             <div>
               <p class="font-semibold text-sm text-slate-800">${escapeHTML(a.title)}</p>
@@ -563,9 +1043,9 @@
             <button onclick="deleteAppointment('${a.id}')" class="text-xs text-red-500 hover:text-red-700 px-2 py-1">ลบ</button>
           </div>
         `).join('');
-      }
     }
 
+    // TASKS
     document.getElementById('task-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const editId = document.getElementById('task-edit-id').value;
@@ -577,12 +1057,7 @@
         status: document.getElementById('task-status').value,
         due: document.getElementById('task-due').value
       };
-
-      if (editId) {
-        state.tasks = state.tasks.map(t => t.id === editId ? payload : t);
-      } else {
-        state.tasks.unshift(payload);
-      }
+      state.tasks = editId ? state.tasks.map(t => t.id === editId ? payload : t) : [payload, ...state.tasks];
       await dbSet('tasks', state.tasks);
       resetTaskForm();
       renderAll();
@@ -595,7 +1070,6 @@
       document.getElementById('task-form-title').textContent = '➕ เพิ่มงาน / โปรเจกต์ใหม่';
       document.getElementById('task-cancel-edit').classList.add('hidden');
     }
-
     document.getElementById('task-cancel-edit').addEventListener('click', resetTaskForm);
 
     function editTask(id) {
@@ -611,25 +1085,21 @@
       document.getElementById('task-cancel-edit').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-
     async function toggleTaskDone(id) {
       state.tasks = state.tasks.map(t => t.id === id ? { ...t, status: t.status === 'done' ? 'todo' : 'done' } : t);
       await dbSet('tasks', state.tasks);
       renderAll();
     }
-
     async function changeTaskStatus(id, newStatus) {
       state.tasks = state.tasks.map(t => t.id === id ? { ...t, status: newStatus } : t);
       await dbSet('tasks', state.tasks);
       renderAll();
     }
-
     async function deleteTask(id) {
       state.tasks = state.tasks.filter(t => t.id !== id);
       await dbSet('tasks', state.tasks);
       renderAll();
     }
-
     ['task-search', 'task-filter-status', 'task-filter-priority'].forEach(id => {
       document.getElementById(id).addEventListener('input', renderTasks);
     });
@@ -638,49 +1108,96 @@
       const q = document.getElementById('task-search').value.toLowerCase();
       const fStatus = document.getElementById('task-filter-status').value;
       const fPrio = document.getElementById('task-filter-priority').value;
-
-      const filtered = state.tasks.filter(t => {
-        const matchQ = t.title.toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q);
-        const matchS = fStatus === 'all' || t.status === fStatus;
-        const matchP = fPrio === 'all' || t.priority === fPrio;
-        return matchQ && matchS && matchP;
-      });
-
+      const filtered = state.tasks.filter(t =>
+        (t.title.toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q)) &&
+        (fStatus === 'all' || t.status === fStatus) &&
+        (fPrio === 'all' || t.priority === fPrio)
+      );
       const prioBadge = {
         high: '<span class="px-2 py-0.5 rounded-full text-[11px] bg-red-100 text-red-700">สูง</span>',
         medium: '<span class="px-2 py-0.5 rounded-full text-[11px] bg-amber-100 text-amber-700">กลาง</span>',
         low: '<span class="px-2 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-700">ต่ำ</span>'
       };
-
       const listEl = document.getElementById('task-list');
-      if (filtered.length === 0) {
-        listEl.innerHTML = '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">ไม่พบรายการงาน</div>';
-        return;
-      }
-
-      listEl.innerHTML = filtered.map(t => `
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-semibold text-sm ${t.status === 'done' ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHTML(t.title)}</span>
-              ${prioBadge[t.priority] || ''}
-              <span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-600">${escapeHTML(t.category)}</span>
+      listEl.innerHTML = filtered.length === 0
+        ? '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">ไม่พบรายการงาน</div>'
+        : filtered.map(t => `
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-semibold text-sm ${t.status === 'done' ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHTML(t.title)}</span>
+                ${prioBadge[t.priority] || ''}
+                <span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-600">${escapeHTML(t.category)}</span>
+              </div>
+              <p class="text-xs text-slate-500">กำหนดส่ง: ${t.due || 'ไม่ระบุ'}</p>
             </div>
-            <p class="text-xs text-slate-500">กำหนดส่ง: ${t.due || 'ไม่ระบุ'}</p>
+            <div class="flex items-center gap-2">
+              <select onchange="changeTaskStatus('${t.id}', this.value)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-slate-50">
+                <option value="todo" ${t.status === 'todo' ? 'selected' : ''}>รอดำเนินการ</option>
+                <option value="in_progress" ${t.status === 'in_progress' ? 'selected' : ''}>กำลังทำ</option>
+                <option value="done" ${t.status === 'done' ? 'selected' : ''}>เสร็จแล้ว</option>
+              </select>
+              <button onclick="editTask('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium">แก้ไข</button>
+              <button onclick="deleteTask('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium">ลบ</button>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <select onchange="changeTaskStatus('${t.id}', this.value)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-slate-50">
-              <option value="todo" ${t.status === 'todo' ? 'selected' : ''}>รอดำเนินการ</option>
-              <option value="in_progress" ${t.status === 'in_progress' ? 'selected' : ''}>กำลังทำ</option>
-              <option value="done" ${t.status === 'done' ? 'selected' : ''}>เสร็จแล้ว</option>
-            </select>
-            <button onclick="editTask('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium">แก้ไข</button>
-            <button onclick="deleteTask('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium">ลบ</button>
-          </div>
-        </div>
-      `).join('');
+        `).join('');
     }
 
+    // EXPENSES
+    document.getElementById('expense-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      state.expenses.unshift({
+        id: Date.now().toString(),
+        type: document.getElementById('exp-type').value,
+        title: document.getElementById('exp-title').value.trim(),
+        amount: parseFloat(document.getElementById('exp-amount').value) || 0,
+        category: document.getElementById('exp-category').value,
+        date: document.getElementById('exp-date').value
+      });
+      await dbSet('expenses', state.expenses);
+      e.target.reset();
+      document.getElementById('exp-date').value = todayStr();
+      renderAll();
+    });
+
+    async function deleteExpense(id) {
+      state.expenses = state.expenses.filter(x => x.id !== id);
+      await dbSet('expenses', state.expenses);
+      renderAll();
+    }
+    document.getElementById('expense-month-filter').addEventListener('input', renderExpenses);
+
+    function renderExpenses() {
+      const m = document.getElementById('expense-month-filter').value || currentMonthStr();
+      const filtered = state.expenses.filter(x => x.date.startsWith(m));
+      const inc = filtered.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.amount), 0);
+      const exp = filtered.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
+
+      document.getElementById('exp-sum-income').textContent = `฿${inc.toLocaleString()}`;
+      document.getElementById('exp-sum-expense').textContent = `฿${exp.toLocaleString()}`;
+      document.getElementById('exp-sum-balance').textContent = `฿${(inc - exp).toLocaleString()}`;
+
+      const listEl = document.getElementById('expense-list');
+      listEl.innerHTML = filtered.length === 0
+        ? '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">ยังไม่มีรายการในเดือนนี้</div>'
+        : filtered.map(x => `
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
+            <div>
+              <p class="font-semibold text-sm text-slate-800">${escapeHTML(x.title)}</p>
+              <p class="text-xs text-slate-500">${x.date} • ${escapeHTML(x.category)}</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="font-bold text-sm ${x.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">
+                ${x.type === 'income' ? '+' : '-'}฿${Number(x.amount).toLocaleString()}
+              </span>
+              <button onclick="deleteExpense('${x.id}')" class="text-xs text-red-500 hover:underline">ลบ</button>
+            </div>
+          </div>
+        `).join('');
+    }
+
+    // NOTES
     document.getElementById('note-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const editId = document.getElementById('note-edit-id').value;
@@ -691,12 +1208,7 @@
         content: document.getElementById('note-content').value.trim(),
         updatedAt: new Date().toLocaleString('th-TH')
       };
-
-      if (editId) {
-        state.notes = state.notes.map(n => n.id === editId ? payload : n);
-      } else {
-        state.notes.unshift(payload);
-      }
+      state.notes = editId ? state.notes.map(n => n.id === editId ? payload : n) : [payload, ...state.notes];
       await dbSet('notes', state.notes);
       resetNoteForm();
       renderAll();
@@ -708,7 +1220,6 @@
       document.getElementById('note-form-title').textContent = '📝 จดบันทึกใหม่';
       document.getElementById('note-cancel-edit').classList.add('hidden');
     }
-
     document.getElementById('note-cancel-edit').addEventListener('click', resetNoteForm);
 
     function editNote(id) {
@@ -722,49 +1233,44 @@
       document.getElementById('note-cancel-edit').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-
     async function deleteNote(id) {
       state.notes = state.notes.filter(n => n.id !== id);
       await dbSet('notes', state.notes);
       renderAll();
     }
-
     document.getElementById('note-search').addEventListener('input', renderNotes);
 
     function renderNotes() {
       const q = document.getElementById('note-search').value.toLowerCase();
       const filtered = state.notes.filter(n =>
-        n.title.toLowerCase().includes(q) ||
-        n.content.toLowerCase().includes(q) ||
-        (n.tag || '').toLowerCase().includes(q)
+        n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q) || (n.tag || '').toLowerCase().includes(q)
       );
-
       const listEl = document.getElementById('note-list');
-      if (filtered.length === 0) {
-        listEl.innerHTML = '<div class="md:col-span-2 bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">ยังไม่มีบันทึกที่ตรงกับการค้นหา</div>';
-        return;
-      }
-
-      listEl.innerHTML = filtered.map(n => `
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-3">
-          <div>
-            <div class="flex items-start justify-between gap-2">
-              <h4 class="font-bold text-slate-800 text-sm">${escapeHTML(n.title)}</h4>
-              <span class="px-2 py-0.5 rounded-full text-[11px] bg-indigo-50 text-indigo-700 shrink-0">${escapeHTML(n.tag)}</span>
+      listEl.innerHTML = filtered.length === 0
+        ? '<div class="md:col-span-2 bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">ยังไม่มีบันทึกที่ตรงกับการค้นหา</div>'
+        : filtered.map(n => `
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="font-bold text-slate-800 text-sm">${escapeHTML(n.title)}</h4>
+                <span class="px-2 py-0.5 rounded-full text-[11px] bg-indigo-50 text-indigo-700 shrink-0">${escapeHTML(n.tag)}</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-2 whitespace-pre-wrap leading-relaxed">${escapeHTML(n.content)}</p>
             </div>
-            <p class="text-xs text-slate-600 mt-2 whitespace-pre-wrap leading-relaxed">${escapeHTML(n.content)}</p>
-          </div>
-          <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400">
-            <span>อัปเดต: ${escapeHTML(n.updatedAt)}</span>
-            <div class="flex gap-2">
-              <button onclick="editNote('${n.id}')" class="text-indigo-600 hover:underline">แก้ไข</button>
-              <button onclick="deleteNote('${n.id}')" class="text-red-500 hover:underline">ลบ</button>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400">
+              <span>อัปเดต: ${escapeHTML(n.updatedAt)}</span>
+              <div class="flex gap-2">
+                <button onclick="editNote('${n.id}')" class="text-indigo-600 hover:underline">แก้ไข</button>
+                <button onclick="deleteNote('${n.id}')" class="text-red-500 hover:underline">ลบ</button>
+              </div>
             </div>
           </div>
-        </div>
-      `).join('');
+        `).join('');
     }
 
+    // ==========================================
+    // 10. AI ASSISTANT (GEMINI)
+    // ==========================================
     function renderChat() {
       const box = document.getElementById('ai-chat-box');
       if (state.chatHistory.length === 0) {
@@ -774,9 +1280,7 @@
       box.innerHTML = state.chatHistory.map(msg => `
         <div class="flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}">
           <div class="max-w-[85%] px-4 py-2.5 rounded-2xl whitespace-pre-wrap leading-relaxed ${
-            msg.role === 'user'
-              ? 'bg-indigo-600 text-white rounded-br-sm'
-              : 'bg-slate-100 text-slate-800 rounded-bl-sm'
+            msg.role === 'user' ? 'bg-indigo-600 text-white rounded-br-sm' : 'bg-slate-100 text-slate-800 rounded-bl-sm'
           }">${escapeHTML(msg.text)}</div>
         </div>
       `).join('');
@@ -788,7 +1292,6 @@
       await dbSet('chatHistory', []);
       renderChat();
     }
-
     function sendQuickPrompt(text) {
       document.getElementById('ai-input').value = text;
       document.getElementById('ai-form').dispatchEvent(new Event('submit'));
@@ -796,16 +1299,9 @@
 
     document.getElementById('ai-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!navigator.onLine) {
-        alert('ขณะนี้เครื่องกำลังออฟไลน์ ไม่สามารถเรียกใช้ผู้ช่วย AI ได้');
-        return;
-      }
+      if (!navigator.onLine) { alert('ขณะนี้เครื่องกำลังออฟไลน์ ไม่สามารถเรียกใช้ผู้ช่วย AI ได้'); return; }
       const apiKey = state.settings.apiKey?.trim();
-      if (!apiKey) {
-        alert('กรุณากรอก Gemini API Key ในหน้า "ตั้งค่า" ก่อนใช้งาน');
-        switchTab('settings');
-        return;
-      }
+      if (!apiKey) { alert('กรุณากรอก Gemini API Key ในหน้า "ตั้งค่า" ก่อนใช้งาน'); switchTab('settings'); return; }
 
       const inputEl = document.getElementById('ai-input');
       const userText = inputEl.value.trim();
@@ -819,17 +1315,18 @@
       let contextBlock = '';
       if (includeCtx) {
         contextBlock = `\n\n[ข้อมูลปัจจุบันของผู้ใช้ วันที่ ${todayStr()}]\n` +
-          `- งาน (${state.tasks.length}): ${JSON.stringify(state.tasks.slice(0, 30))}\n` +
-          `- นัดหมาย (${state.appointments.length}): ${JSON.stringify(state.appointments.slice(0, 20))}\n` +
-          `- บันทึก (${state.notes.length}): ${JSON.stringify(state.notes.slice(0, 20))}`;
+          `- งาน (${state.tasks.length}): ${JSON.stringify(state.tasks.slice(0, 25))}\n` +
+          `- นัดหมาย (${state.appointments.length}): ${JSON.stringify(state.appointments.slice(0, 15))}\n` +
+          `- รายรับ-รายจ่ายล่าสุด: ${JSON.stringify(state.expenses.slice(0, 25))}\n` +
+          `- บันทึก (${state.notes.length}): ${JSON.stringify(state.notes.slice(0, 15))}`;
       }
 
       state.chatHistory.push({ role: 'model', text: 'กำลังคิด...' });
       renderChat();
 
       try {
-        const model = state.settings.model || 'gemini-2.5-flash';
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const model = state.settings.model?.trim() || 'gemini-3.8-flash';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -840,13 +1337,9 @@
             contents: [{ parts: [{ text: userText + contextBlock }] }]
           })
         });
-
         const data = await res.json();
         state.chatHistory.pop();
-
-        if (!res.ok) {
-          throw new Error(data.error?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ Gemini API');
-        }
+        if (!res.ok) throw new Error(data.error?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ Gemini API');
         const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'ไม่ได้รับข้อความตอบกลับจาก AI';
         state.chatHistory.push({ role: 'model', text: reply });
       } catch (err) {
@@ -858,14 +1351,15 @@
       renderChat();
     });
 
+    // ==========================================
+    // 11. SETTINGS, EXPORT / IMPORT, PWA
+    // ==========================================
     document.getElementById('settings-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      state.settings = {
-        apiKey: document.getElementById('setting-api-key').value.trim(),
-        model: document.getElementById('setting-model').value
-      };
+      state.settings.apiKey = document.getElementById('setting-api-key').value.trim();
+      state.settings.model = document.getElementById('setting-model').value.trim() || 'gemini-3.8-flash';
       await dbSet('settings', state.settings);
-      alert('บันทึกการตั้งค่าเรียบร้อยแล้ว');
+      alert('บันทึกการตั้งค่า API เรียบร้อยแล้ว');
     });
 
     function exportData() {
@@ -882,19 +1376,19 @@
       const file = e.target.files[0];
       if (!file) return;
       try {
-        const text = await file.text();
-        const imported = JSON.parse(text);
+        const imported = JSON.parse(await file.text());
         if (!confirm('ต้องการนำเข้าข้อมูลจากไฟล์นี้ใช่หรือไม่? (ข้อมูลปัจจุบันจะถูกแทนที่)')) return;
-
         state.tasks = Array.isArray(imported.tasks) ? imported.tasks : [];
         state.appointments = Array.isArray(imported.appointments) ? imported.appointments : [];
+        state.expenses = Array.isArray(imported.expenses) ? imported.expenses : [];
         state.notes = Array.isArray(imported.notes) ? imported.notes : [];
         state.chatHistory = Array.isArray(imported.chatHistory) ? imported.chatHistory : [];
-        if (imported.settings) state.settings = imported.settings;
+        if (imported.settings) state.settings = { ...state.settings, ...imported.settings };
 
         await Promise.all([
           dbSet('tasks', state.tasks),
           dbSet('appointments', state.appointments),
+          dbSet('expenses', state.expenses),
           dbSet('notes', state.notes),
           dbSet('chatHistory', state.chatHistory),
           dbSet('settings', state.settings)
@@ -908,23 +1402,18 @@
     });
 
     async function resetAllData() {
-      if (!confirm('ยืนยันการล้างข้อมูลทั้งหมด? (ไม่สามารถกู้คืนได้หากไม่ได้ Export ไว้)')) return;
-      state = { tasks: [], appointments: [], notes: [], chatHistory: [], settings: { apiKey: '', model: 'gemini-2.5-flash' } };
+      if (!confirm('ยืนยันการล้างข้อมูลทั้งหมด?')) return;
+      state = { tasks: [], appointments: [], expenses: [], notes: [], chatHistory: [], settings: { apiKey: '', model: 'gemini-3.8-flash', darkMode: false, pin: '' } };
       await Promise.all([
-        dbSet('tasks', []),
-        dbSet('appointments', []),
-        dbSet('notes', []),
-        dbSet('chatHistory', []),
-        dbSet('settings', state.settings)
+        dbSet('tasks', []), dbSet('appointments', []), dbSet('expenses', []),
+        dbSet('notes', []), dbSet('chatHistory', []), dbSet('settings', state.settings)
       ]);
       await loadState();
       alert('ล้างข้อมูลทั้งหมดเรียบร้อยแล้ว');
     }
 
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(err => console.error('SW Error:', err));
-      });
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(console.error));
     }
 
     let deferredPrompt;
@@ -943,13 +1432,13 @@
       document.getElementById('install-btn-desktop').classList.add('hidden');
       document.getElementById('install-btn-mobile').classList.add('hidden');
     }
-
     document.getElementById('install-btn-desktop').addEventListener('click', promptInstall);
     document.getElementById('install-btn-mobile').addEventListener('click', promptInstall);
 
     function renderAll() {
       renderDashboard();
       renderTasks();
+      renderExpenses();
       renderNotes();
       renderChat();
     }
